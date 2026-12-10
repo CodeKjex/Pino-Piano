@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pino Piano" />
+  <title>Pino Piano — Arctic MIDI Tutor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2367e8f9'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,3 58,18 58,46 32,61 6,46 6,18' fill='%230b192c' stroke='url(%23g)' stroke-width='3'/%3E%3Crect x='17' y='22' width='6' height='22' rx='1.5' fill='%23e0f2fe'/%3E%3Crect x='25' y='22' width='6' height='22' rx='1.5' fill='%23bae6fd'/%3E%3Crect x='33' y='22' width='6' height='22' rx='1.5' fill='%23e0f2fe'/%3E%3Crect x='41' y='22' width='6' height='22' rx='1.5' fill='%23bae6fd'/%3E%3Crect x='21.5' y='22' width='4.5' height='13' rx='1' fill='%23082f49'/%3E%3Crect x='29.5' y='22' width='4.5' height='13' rx='1' fill='%23082f49'/%3E%3Crect x='37.5' y='22' width='4.5' height='13' rx='1' fill='%23082f49'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-deep: #060e1a;
+      --bg-panel: rgba(12, 24, 42, 0.86);
+      --bg-card: rgba(17, 34, 58, 0.78);
+      --border-ice: rgba(103, 232, 249, 0.22);
+      --border-strong: rgba(103, 232, 249, 0.45);
+      --ice-cyan: #38bdf8;
+      --ice-bright: #67e8f9;
+      --ice-violet: #a78bfa;
+      --ice-amber: #fbbf24;
+      --ice-green: #34d399;
+      --ice-red: #fb7185;
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --shadow-glow: 0 0 24px rgba(56, 189, 248, 0.22);
+      --radius: 12px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 20% 0%, #0f2544 0%, #07111f 55%, #040912 100%);
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 13px;
+    }
+
+    /* Subtle frost aurora background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 35% at 75% 10%, rgba(56, 189, 248, 0.12), transparent 70%),
+        radial-gradient(ellipse 50% 30% at 15% 85%, rgba(167, 139, 250, 0.10), transparent 70%);
+    }
+
+    #app {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column;
+      width: 100vw; height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* Top Studio Bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 12px; min-height: 46px;
+      background: rgba(6, 14, 26, 0.88);
+      border-bottom: 1px solid var(--border-ice);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .brand-logo { width: 30px; height: 30px; filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.55)); }
+    .brand-title {
+      font-size: 15px; font-weight: 800; letter-spacing: 0.4px;
+      background: linear-gradient(120deg, #e0f2fe 0%, #67e8f9 55%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+    .brand-sub { font-size: 9px; color: var(--ice-bright); opacity: 0.75; letter-spacing: 1px; text-transform: uppercase; }
+
+    .nav-tabs {
+      display: flex; gap: 4px; background: rgba(15, 29, 50, 0.8);
+      padding: 3px; border-radius: 10px; border: 1px solid var(--border-ice);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 5px 10px; border-radius: 7px; font-weight: 600; font-size: 12px;
+      cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(129, 140, 248, 0.28));
+      color: #fff; box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.45);
+    }
+
+    .top-actions {
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+    }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border-ice); background: rgba(15, 30, 52, 0.85);
+      color: var(--text-main); padding: 5px 9px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { border-color: var(--ice-bright); background: rgba(22, 45, 76, 0.95); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--ice-bright); color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .pill-btn.connected {
+      background: rgba(52, 211, 153, 0.16); border-color: var(--ice-green); color: #a7f3d0;
+    }
+    .pill-btn.warn {
+      background: rgba(251, 191, 36, 0.15); border-color: var(--ice-amber); color: #fde68a;
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); display: inline-block;
+    }
+    .dot.on { background: var(--ice-green); box-shadow: 0 0 8px var(--ice-green); }
+    .dot.pulse { background: var(--ice-bright); box-shadow: 0 0 10px var(--ice-bright); transform: scale(1.3); }
+
+    .xp-chip {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 8px;
+      background: rgba(15, 29, 50, 0.75); border: 1px solid var(--border-ice);
+      font-size: 11px;
+    }
+    .xp-rank { color: var(--ice-bright); font-weight: 700; }
+    .xp-bar-wrap { width: 46px; height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+    .xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--ice-cyan), var(--ice-violet)); width: 0%; transition: width 0.3s; }
+
+    /* Sub-toolbar (contextual controls) */
+    .subbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 5px 12px;
+      background: rgba(10, 21, 38, 0.72);
+      border-bottom: 1px solid rgba(103, 232, 249, 0.12);
+      flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+    }
+    .subbar::-webkit-scrollbar { display: none; }
+    .ctrl-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+
+    select.ice-select {
+      background: rgba(15, 30, 52, 0.95); color: var(--text-main);
+      border: 1px solid var(--border-ice); border-radius: 7px;
+      padding: 4px 8px; font-size: 11px; font-weight: 600; outline: none;
+    }
+    input[type="range"].ice-range {
+      accent-color: var(--ice-bright); width: 72px; cursor: pointer;
+    }
+
+    .seg-group {
+      display: inline-flex; background: rgba(6, 14, 26, 0.7);
+      border: 1px solid var(--border-ice); border-radius: 7px; padding: 2px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 3px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: rgba(56, 189, 248, 0.25); color: #fff; }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+
+    /* Play-along Canvas Stage */
+    .stage-wrap {
+      flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
+      background: linear-gradient(180deg, rgba(6,14,26,0.6) 0%, rgba(11,26,48,0.85) 100%);
+    }
+    #stageCanvas {
+      width: 100%; height: 100%; display: block;
+    }
+    .stage-hud {
+      position: absolute; top: 8px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 3;
+    }
+    .hud-card {
+      background: rgba(7, 17, 31, 0.78); border: 1px solid var(--border-ice);
+      backdrop-filter: blur(8px); border-radius: 9px; padding: 5px 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .hud-stat { display: flex; flex-direction: column; }
+    .hud-val { font-size: 14px; font-weight: 800; color: #fff; line-height: 1.1; }
+    .hud-val.cyan { color: var(--ice-bright); }
+    .hud-val.amber { color: var(--ice-amber); }
+    .hud-val.green { color: var(--ice-green); }
+    .hud-lbl { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .wait-badge {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(8, 47, 73, 0.92); border: 1px solid var(--ice-bright);
+      color: #e0f2fe; padding: 4px 12px; border-radius: 99px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+      pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 4;
+    }
+    .wait-badge.show { opacity: 1; }
+
+    /* Chord Explorer View */
+    .chord-view {
+      flex: 1; min-height: 0; display: none; padding: 8px 12px; gap: 10px;
+      grid-template-columns: 1.25fr 1fr; overflow: hidden;
+    }
+    .chord-view.active { display: grid; }
+    .ice-panel {
+      background: var(--bg-panel); border: 1px solid var(--border-ice);
+      border-radius: var(--radius); padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto;
+    }
+    .root-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+    }
+    .chord-btn {
+      border: 1px solid var(--border-ice); background: rgba(15, 31, 56, 0.8);
+      color: var(--text-main); padding: 6px 4px; border-radius: 7px;
+      font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.14s;
+    }
+    .chord-btn:hover { border-color: var(--ice-bright); }
+    .chord-btn.active {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border-color: var(--ice-bright); color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .type-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chord-staff-box {
+      flex: 1; min-height: 90px; background: rgba(6, 14, 26, 0.72);
+      border: 1px solid var(--border-ice); border-radius: 9px;
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    #chordStaffCanvas { width: 100%; height: 100%; display: block; }
+    .chord-feedback {
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      text-align: center; background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--border-ice); color: var(--ice-bright);
+    }
+    .chord-feedback.success {
+      background: rgba(52, 211, 153, 0.2); border-color: var(--ice-green); color: #a7f3d0;
+    }
+
+    /* Library & MIDI Importer View */
+    .library-view {
+      flex: 1; min-height: 0; display: none; padding: 10px 12px; gap: 10px;
+      grid-template-columns: 1.5fr 1fr; overflow: hidden;
+    }
+    .library-view.active { display: grid; }
+    .song-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px; overflow-y: auto; padding-right: 4px; align-content: start;
+    }
+    .song-card {
+      background: var(--bg-card); border: 1px solid var(--border-ice);
+      border-radius: 10px; padding: 10px; cursor: pointer;
+      transition: all 0.16s; display: flex; flex-direction: column; gap: 5px;
+    }
+    .song-card:hover { border-color: var(--ice-bright); transform: translateY(-1px); }
+    .song-card.selected {
+      border-color: var(--ice-bright);
+      background: linear-gradient(145deg, rgba(14, 48, 82, 0.9), rgba(24, 34, 68, 0.9));
+      box-shadow: var(--shadow-glow);
+    }
+    .song-title { font-weight: 700; font-size: 13px; color: #fff; }
+    .song-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+    .badge-diff {
+      padding: 2px 6px; border-radius: 99px; font-size: 9px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.18); color: var(--ice-bright);
+    }
+    .badge-diff.med { background: rgba(251, 191, 36, 0.18); color: var(--ice-amber); }
+    .badge-diff.hard { background: rgba(251, 113, 133, 0.18); color: var(--ice-red); }
+    .stars { color: var(--ice-amber); letter-spacing: 1px; font-size: 12px; }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong); border-radius: 10px;
+      padding: 14px; text-align: center; cursor: pointer;
+      background: rgba(8, 24, 46, 0.55); transition: all 0.18s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    }
+    .dropzone.dragover { background: rgba(56, 189, 248, 0.18); border-color: var(--ice-bright); }
+    .track-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .track-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(6, 14, 26, 0.65); border: 1px solid var(--border-ice);
+      border-radius: 8px; padding: 6px 8px; font-size: 11px;
+    }
+
+    /* Piano Keyboard Dock */
+    .piano-dock {
+      height: 31%; min-height: 92px; max-height: 165px; flex-shrink: 0;
+      position: relative; background: #040a14;
+      border-top: 2px solid rgba(103, 232, 249, 0.35);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .piano-keys {
+      position: relative; width: 100%; height: 100%; display: flex;
+    }
+    .w-key {
+      position: relative; flex: 1; height: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 78%, #cbd5e1 100%);
+      border-right: 1px solid #94a3b8; border-bottom: 4px solid #94a3b8;
+      border-radius: 0 0 6px 6px; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 5px; transition: transform 0.05s, background 0.08s, box-shadow 0.08s;
+      z-index: 1;
+    }
+    .w-key:active, .w-key.pressed {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 100%);
+      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.7), 0 0 16px rgba(103, 232, 249, 0.5);
+    }
+    .w-key.guide-rh {
+      background: linear-gradient(180deg, #ecfeff 0%, #67e8f9 100%);
+      box-shadow: inset 0 0 12px rgba(6, 182, 212, 0.6);
+    }
+    .w-key.guide-lh {
+      background: linear-gradient(180deg, #f5f3ff 0%, #c4b5fd 100%);
+      box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.6);
+    }
+    .w-key.hit-ok {
+      background: linear-gradient(180deg, #d1fae5 0%, #34d399 100%) !important;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.75) !important;
+    }
+    .w-key.hit-err {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fb7185 100%) !important;
+    }
+
+    .b-key {
+      position: absolute; top: 0; height: 62%;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 75%, #020617 100%);
+      border: 1px solid #334155; border-bottom: 4px solid #020617;
+      border-radius: 0 0 5px 5px; cursor: pointer; z-index: 2;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 4px; transition: transform 0.05s, background 0.08s;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+    }
+    .b-key:active, .b-key.pressed {
+      transform: translateY(2px); border-bottom-width: 1px;
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.8);
+    }
+    .b-key.guide-rh {
+      background: linear-gradient(180deg, #0891b2 0%, #22d3ee 100%);
+    }
+    .b-key.guide-lh {
+      background: linear-gradient(180deg, #6d28d9 0%, #a78bfa 100%);
+    }
+    .b-key.hit-ok {
+      background: linear-gradient(180deg, #059669 0%, #34d399 100%) !important;
+    }
+    .b-key.hit-err {
+      background: linear-gradient(180deg, #be123c 0%, #fb7185 100%) !important;
+    }
+
+    .key-lbl {
+      font-size: 9px; font-weight: 700; color: #475569; pointer-events: none; line-height: 1;
+    }
+    .b-key .key-lbl { color: #cbd5e1; font-size: 8px; }
+    .finger-badge {
+      width: 16px; height: 16px; border-radius: 50%; margin-bottom: 3px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 800; color: #06101e;
+      background: var(--ice-bright); box-shadow: 0 0 6px rgba(103,232,249,0.7);
+      pointer-events: none;
+    }
+    .finger-badge.lh { background: var(--ice-violet); color: #fff; }
+
+    /* Modals & Overlays */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(3, 8, 18, 0.78);
+      backdrop-filter: blur(8px); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #0b192c; border: 1px solid var(--border-strong);
+      border-radius: 14px; max-width: 440px; width: 100%; padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), var(--shadow-glow);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .midi-log {
+      background: #050c18; border: 1px solid var(--border-ice); border-radius: 8px;
+      padding: 8px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px;
+      color: var(--ice-bright); max-height: 120px; overflow-y: auto; line-height: 1.45;
+    }
+
+    /* Portrait Rotation Prompt */
+    .rotate-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(5, 12, 24, 0.96); backdrop-filter: blur(10px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 28px; gap: 14px;
+    }
+    .rotate-icon {
+      width: 54px; height: 54px; border: 2px solid var(--ice-bright); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+      animation: tiltPhone 2.2s ease-in-out infinite;
+    }
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      45%, 65% { transform: rotate(-90deg); }
+    }
+    @media (orientation: portrait) and (max-width: 720px) {
+      .rotate-overlay:not(.dismissed) { display: flex; }
+    }
+    @media (max-height: 440px) {
+      .topbar { min-height: 38px; padding: 4px 10px; }
+      .subbar { padding: 3px 10px; }
+      .brand-sub { display: none; }
+      .piano-dock { height: 34%; min-height: 82px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Pino Piano Logo">
+        <defs>
+          <linearGradient id="iceGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="45%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#6366f1"/>
+          </linearGradient>
+          <linearGradient id="facet" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#082f49" stop-opacity="0.9"/>
+          </linearGradient>
+        </defs>
+        <polygon points="32,3 57,17 57,47 32,61 7,47 7,17" fill="url(#facet)" stroke="url(#iceGrad)" stroke-width="2.6"/>
+        <polyline points="32,3 32,16 57,17" stroke="#67e8f9" stroke-opacity="0.5" stroke-width="1.2"/>
+        <polyline points="7,17 32,16" stroke="#67e8f9" stroke-opacity="0.5" stroke-width="1.2"/>
+        <rect x="16" y="21" width="7" height="24" rx="1.6" fill="#f0f9ff"/>
+        <rect x="24.5" y="21" width="7" height="24" rx="1.6" fill="#bae6fd"/>
+        <rect x="33" y="21" width="7" height="24" rx="1.6" fill="#f0f9ff"/>
+        <rect x="41.5" y="21" width="7" height="24" rx="1.6" fill="#bae6fd"/>
+        <rect x="20.8" y="21" width="5" height="14" rx="1.2" fill="#082f49" stroke="#38bdf8" stroke-width="0.8"/>
+        <rect x="29.3" y="21" width="5" height="14" rx="1.2" fill="#082f49" stroke="#38bdf8" stroke-width="0.8"/>
+        <rect x="37.8" y="21" width="5" height="14" rx="1.2" fill="#082f49" stroke="#38bdf8" stroke-width="0.8"/>
+        <polygon points="32,51 35,55 32,59 29,55" fill="#67e8f9"/>
+      </svg>
+      <div>
+        <div class="brand-title">Pino Piano</div>
+        <div class="brand-sub" data-i18n="subtitle">Arctic MIDI Studio</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="play" data-i18n="tab_play">Spill</button>
+      <button class="tab-btn" data-tab="chords" data-i18n="tab_chords">Akkorder</button>
+      <button class="tab-btn" data-tab="library" data-i18n="tab_library">Sanger &amp; MIDI</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="btnMidi" class="pill-btn" title="Web MIDI">
+        <span id="midiDot" class="dot"></span>
+        <span id="midiLabel" data-i18n="connect_midi">Koble til MIDI</span>
+      </button>
+
+      <button id="btnMute" class="pill-btn warn" title="Audio">
+        <span id="muteIcon">🔇</span>
+        <span id="muteLabel" data-i18n="ext_audio">Ekstern piano-lyd</span>
+      </button>
+
+      <button id="btnNotation" class="pill-btn" title="H/B Toggle">H / B</button>
+      <button id="btnLang" class="pill-btn" title="Language">NO</button>
+
+      <div class="xp-chip" id="xpChip">
+        <span class="xp-rank" id="rankName">Nybegynner</span>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBar"></div></div>
+        <span id="streakTxt" title="Streak">🔥1</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEXTUAL SUB-TOOLBAR (PLAY MODE) -->
+  <div class="subbar" id="playSubbar">
+    <div class="ctrl-group">
+      <button id="btnPlayPause" class="pill-btn active">▶ <span data-i18n="play">Spill</span></button>
+      <button id="btnRestart" class="pill-btn">↺</button>
+      <select id="songSelect" class="ice-select"></select>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label" data-i18n="view">Visning</span>
+      <div class="seg-group" id="viewSeg">
+        <button class="seg-btn active" data-view="blocks" data-i18n="v_blocks">Fallende blokker</button>
+        <button class="seg-btn" data-view="sheet" data-i18n="v_sheet">Noteblad</button>
+        <button class="seg-btn" data-view="both" data-i18n="v_both">Begge</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label" data-i18n="hand">Hånd</span>
+      <div class="seg-group" id="handSeg">
+        <button class="seg-btn active" data-hand="both" data-i18n="h_both">Begge</button>
+        <button class="seg-btn" data-hand="rh" data-i18n="h_rh">Høyre</button>
+        <button class="seg-btn" data-hand="lh" data-i18n="h_lh">Venstre</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <button id="btnWaitMode" class="pill-btn active" data-i18n="wait_mode">Ventemodus</button>
+      <button id="btnMetro" class="pill-btn" data-i18n="metronome">Metronom</button>
+      <span class="ctrl-label" id="tempoReadout">100%</span>
+      <input id="tempoSlider" class="ice-range" type="range" min="40" max="150" step="5" value="100" />
+      <select id="soundSelect" class="ice-select" title="Sound Engine">
+        <option value="grand">Concert Grand</option>
+        <option value="rhodes">Rhodes EP</option>
+        <option value="synth">Analog Synth</option>
+        <option value="lofi">Lo-Fi Keys</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- TAB 1: PLAY-ALONG STAGE -->
+    <section class="stage-wrap" id="tabPlay">
+      <div class="stage-hud">
+        <div class="hud-card">
+          <div class="hud-stat">
+            <span class="hud-val cyan" id="hudSongTitle">Lisa gikk til skolen</span>
+            <span class="hud-lbl" id="hudSubInfo">Ventemodus aktiv</span>
+          </div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-stat">
+            <span class="hud-val green" id="hudAcc">100%</span>
+            <span class="hud-lbl" data-i18n="accuracy">Treffsikkerhet</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-val amber" id="hudCombo">0x</span>
+            <span class="hud-lbl">Combo</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-val cyan" id="hudSustain">OFF</span>
+            <span class="hud-lbl">Pedal</span>
+          </div>
+        </div>
+      </div>
+      <canvas id="stageCanvas"></canvas>
+      <div class="wait-badge" id="waitBadge">⏸ Ventemodus — spill de markerte tangentene</div>
+    </section>
+
+    <!-- TAB 2: CHORD EXPLORER -->
+    <section class="chord-view" id="tabChords">
+      <div class="ice-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px; color:#e0f2fe;" data-i18n="chord_explorer">Akkordutforsker</strong>
+          <div style="display:flex; gap:6px;">
+            <button id="btnPlayChord" class="pill-btn active">🔊 <span data-i18n="hear_chord">Hør akkord</span></button>
+          </div>
+        </div>
+        <div class="root-grid" id="chordRoots"></div>
+        <div class="type-row" id="chordTypes"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
+          <span class="ctrl-label" data-i18n="inversion">Omvending</span>
+          <div class="seg-group" id="invSeg">
+            <button class="seg-btn active" data-inv="0" data-i18n="inv_0">Grunnstilling</button>
+            <button class="seg-btn" data-inv="1" data-i18n="inv_1">1. omvending</button>
+            <button class="seg-btn" data-inv="2" data-i18n="inv_2">2. omvending</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ice-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="chordHeader" style="font-size:15px; color:var(--ice-bright);">C Dur</strong>
+          <span id="chordNotesText" style="font-size:12px; color:var(--text-muted); font-weight:700;">C – E – G</span>
+        </div>
+        <div class="chord-staff-box">
+          <canvas id="chordStaffCanvas"></canvas>
+        </div>
+        <div class="chord-feedback" id="chordFeedback" data-i18n="chord_try">Spill akkorden på pianoet for å få +15 XP!</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIBRARY & MIDI IMPORTER -->
+    <section class="library-view" id="tabLibrary">
+      <div class="ice-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px; color:#e0f2fe;" data-i18n="song_library">Sangbibliotek (Norsk &amp; Klassisk)</strong>
+          <span style="font-size:11px; color:var(--text-muted);" id="songCountLbl"></span>
+        </div>
+        <div class="song-grid" id="songGrid"></div>
+      </div>
+
+      <div class="ice-panel">
+        <strong style="font-size:13px; color:#e0f2fe;" data-i18n="import_midi">Importer egen MIDI-fil (.mid)</strong>
+        <div class="dropzone" id="midiDropzone">
+          <div style="font-size:22px;">❄️ 🎹</div>
+          <div style="font-weight:700; font-size:12px;" data-i18n="drop_hint">Dra og slipp .mid-fil her, eller trykk for å velge</div>
+          <div style="font-size:10px; color:var(--text-muted);" data-i18n="drop_sub">Lagres lokalt i nettleseren — fungerer uten internett</div>
+          <input type="file" id="midiFileInput" accept=".mid,.midi" style="display:none;" />
+        </div>
+        <div id="importedTracksArea" style="display:none;">
+          <div style="font-size:11px; font-weight:700; color:var(--ice-bright); margin-top:4px;" id="importFileName"></div>
+          <div class="track-list" id="importTrackList"></div>
+          <button id="btnConfirmImport" class="pill-btn active" style="margin-top:8px; width:100%; justify-content:center;" data-i18n="save_and_play">Lagre og spill sang</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE PIANO DOCK -->
+    <section class="piano-dock" id="pianoDock">
+      <div class="piano-keys" id="pianoKeys"></div>
+    </section>
+  </main>
+</div>
+
+<!-- MIDI DIAGNOSTICS MODAL -->
+<div class="modal-backdrop" id="midiModal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <span data-i18n="midi_panel_title">MIDI-tilkobling &amp; Status</span>
+      <button class="pill-btn" id="btnCloseMidiModal">✕</button>
+    </div>
+    <div id="midiStatusText" style="font-size:12px; color:#cbd5e1;"></div>
+    <div id="midiDeviceList" style="display:flex; flex-direction:column; gap:5px;"></div>
+    <div style="font-size:11px; color:var(--text-muted);" data-i18n="midi_tip">
+      Tips for Bluetooth MIDI (f.eks. Casio WU-BT10): Koble til via «MIDI BLE Connect» på Android først, eller bruk USB-kabel direkte i Chrome.
+    </div>
+    <div class="midi-log" id="midiLog">Venter på MIDI-signaler...</div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="pill-btn active" id="btnRescanMidi" data-i18n="rescan_midi">Søk på nytt</button>
+    </div>
+  </div>
+</div>
+
+<!-- SONG COMPLETE MODAL -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-card" style="text-align:center;">
+    <div style="font-size:28px;" id="resStars">★★★</div>
+    <div style="font-size:18px; font-weight:800; color:#fff;" id="resTitle">Flott spilt!</div>
+    <div style="font-size:13px; color:var(--ice-bright);" id="resStats">96% treffsikkerhet • +120 XP</div>
+    <div style="display:flex; gap:8px; justify-content:center; margin-top:6px;">
+      <button class="pill-btn" id="btnResReplay" data-i18n="play_again">Spill igjen</button>
+      <button class="pill-btn active" id="btnResClose" data-i18n="continue">Fortsett</button>
+    </div>
+  </div>
+</div>
+
+<!-- PORTRAIT ROTATE PROMPT -->
+<div class="rotate-overlay" id="rotateOverlay">
+  <div class="rotate-icon">📱</div>
+  <div style="font-size:17px; font-weight:800; color:#fff;" data-i18n="rotate_title">Snu mobilen til liggende format</div>
+  <div style="font-size:13px; color:var(--text-muted); max-width:290px;" data-i18n="rotate_desc">
+    Pino Piano er laget for bredskjerm slik at tangenter, fallende blokker og noter blir store og tydelige.
+  </div>
+  <button class="pill-btn" id="btnDismissRotate" data-i18n="rotate_continue">Fortsett likevel</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. LOCALIZATION & MUSIC TERMINOLOGY (NO / EN + H/B)
+     ========================================================= */
+  const I18N = {
+    no: {
+      subtitle: 'Arctic MIDI Studio',
+      tab_play: 'Spill',
+      tab_chords: 'Akkorder',
+      tab_library: 'Sanger & MIDI',
+      connect_midi: 'Koble til MIDI',
+      midi_connected: 'MIDI tilkoblet',
+      ext_audio: 'Ekstern piano-lyd',
+      int_audio: 'App-lyd PÅ',
+      play: 'Spill',
+      pause: 'Pause',
+      view: 'Visning',
+      v_blocks: 'Fallende blokker',
+      v_sheet: 'Noteblad',
+      v_both: 'Begge',
+      hand: 'Hånd',
+      h_both: 'Begge',
+      h_rh: 'Høyre',
+      h_lh: 'Venstre',
+      wait_mode: 'Ventemodus',
+      metronome: 'Metronom',
+      accuracy: 'Treffsikkerhet',
+      chord_explorer: 'Akkordutforsker',
+      hear_chord: 'Hør akkord',
+      inversion: 'Omvending',
+      inv_0: 'Grunnstilling',
+      inv_1: '1. omvending',
+      inv_2: '2. omvending',
+      chord_try: 'Spill akkorden på pianoet for å få +15 XP!',
+      chord_ok: 'Perfekt akkord! +15 XP ❄️',
+      song_library: 'Sangbibliotek (Norsk & Klassisk)',
+      import_midi: 'Importer egen MIDI-fil (.mid)',
+      drop_hint: 'Dra og slipp .mid-fil her, eller trykk for å velge',
+      drop_sub: 'Lagres lokalt i nettleseren — fungerer uten internett',
+      save_and_play: 'Lagre og spill sang',
+      midi_panel_title: 'MIDI-tilkobling & Status',
+      midi_tip: 'Tips for Bluetooth MIDI (f.eks. Casio WU-BT10): Koble til via «MIDI BLE Connect» på Android først, eller bruk USB-kabel direkte i Chrome.',
+      rescan_midi: 'Søk på nytt',
+      play_again: 'Spill igjen',
+      continue: 'Fortsett',
+      rotate_title: 'Snu mobilen til liggende format',
+      rotate_desc: 'Pino Piano er laget for bredskjerm slik at tangenter, fallende blokker og noter blir store og tydelige.',
+      rotate_continue: 'Fortsett likevel',
+      wait_prompt: '⏸ Ventemodus — spill de markerte tangentene',
+      ranks: ['Nybegynner', 'Frostspiller', 'Tangentmester', 'Akkordproff', 'Is-Virtuos'],
+      diff: { easy: 'Enkel', med: 'Middels', hard: 'Utfordrende', custom: 'Egen MIDI' },
+      chordNames: { maj: 'Dur', min: 'Moll', '7': '7-er', maj7: 'Maj7', sus2: 'Sus2', sus4: 'Sus4', dim: 'Dim' }
+    },
+    en: {
+      subtitle: 'Arctic MIDI Studio',
+      tab_play: 'Play',
+      tab_chords: 'Chords',
+      tab_library: 'Songs & MIDI',
+      connect_midi: 'Connect MIDI',
+      midi_connected: 'MIDI Connected',
+      ext_audio: 'External Piano',
+      int_audio: 'App Audio ON',
+      play: 'Play',
+      pause: 'Pause',
+      view: 'View',
+      v_blocks: 'Falling Blocks',
+      v_sheet: 'Sheet Music',
+      v_both: 'Both',
+      hand: 'Hand',
+      h_both: 'Both',
+      h_rh: 'Right',
+      h_lh: 'Left',
+      wait_mode: 'Wait Mode',
+      metronome: 'Metronome',
+      accuracy: 'Accuracy',
+      chord_explorer: 'Chord Explorer',
+      hear_chord: 'Hear Chord',
+      inversion: 'Inversion',
+      inv_0: 'Root Position',
+      inv_1: '1st Inversion',
+      inv_2: '2nd Inversion',
+      chord_try: 'Play the highlighted chord on your piano for +15 XP!',
+      chord_ok: 'Perfect chord! +15 XP ❄️',
+      song_library: 'Song Library (Norwegian & Classical)',
+      import_midi: 'Import Custom MIDI (.mid)',
+      drop_hint: 'Drag & drop a .mid file here, or tap to browse',
+      drop_sub: 'Stored locally on your device — works offline',
+      save_and_play: 'Save & Play Song',
+      midi_panel_title: 'MIDI Connection & Diagnostics',
+      midi_tip: 'Bluetooth MIDI tip (e.g. Casio WU-BT10): Pair via "MIDI BLE Connect" on Android first, or connect via USB cable directly in Chrome.',
+      rescan_midi: 'Rescan',
+      play_again: 'Play Again',
+      continue: 'Continue',
+      rotate_title: 'Rotate Phone to Landscape',
+      rotate_desc: 'Pino Piano is optimized for landscape screens so keys, falling notes, and sheet music stay large and clear.',
+      rotate_continue: 'Continue Anyway',
+      wait_prompt: '⏸ Wait Mode — play the highlighted keys',
+      ranks: ['Beginner', 'Frost Player', 'Key Master', 'Chord Pro', 'Ice Virtuoso'],
+      diff: { easy: 'Easy', med: 'Medium', hard: 'Hard', custom: 'Custom MIDI' },
+      chordNames: { maj: 'Major', min: 'Minor', '7': '7th', maj7: 'Maj7', sus2: 'Sus2', sus4: 'Sus4', dim: 'Dim' }
+    }
+  };
+
+  const NOTE_NAMES_SCANDI = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H'];
+  const NOTE_NAMES_INTL   = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const IS_BLACK = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+
+  function noteName(midi, withOctave = false) {
+    const names = state.scandiH ? NOTE_NAMES_SCANDI : NOTE_NAMES_INTL;
+    const n = names[midi % 12];
+    if (!withOctave) return n;
+    return n + (Math.floor(midi / 12) - 1);
+  }
+
+  /* =========================================================
+     2. BUILT-IN NORWEGIAN & CLASSICAL SONG LIBRARY
+     Format: notes = [{ m: midi, t: beatStart, d: beatDur, h: 'rh'|'lh', f: finger }]
+     ========================================================= */
+  function buildSong(id, title, composer, bpm, diff, rawNotes) {
+    const secPerBeat = 60 / bpm;
+    const notes = rawNotes.map((n, idx) => ({
+      id: idx,
+      midi: n[0],
+      time: n[1] * secPerBeat,
+      dur: Math.max(0.12, n[2] * secPerBeat),
+      hand: n[3] || 'rh',
+      finger: n[4] || null,
+      hit: false,
+      missed: false
+    }));
+    const endTime = notes.reduce((mx, n) => Math.max(mx, n.time + n.dur), 2) + 0.8;
+    return { id, title, composer, bpm, diff, notes, duration: endTime, custom: false };
+  }
+
+  const BUILTIN_SONGS = [
+    buildSong('lisa', 'Lisa gikk til skolen', 'Norsk barnesang', 108, 'easy', [
+      // RH melody
+      [60,0,1,'rh',1],[62,1,1,'rh',2],[64,2,1,'rh',3],[65,3,1,'rh',4],
+      [67,4,2,'rh',5],[67,6,2,'rh',5],
+      [69,8,1,'rh',5],[69,9,1,'rh',5],[69,10,1,'rh',5],[69,11,1,'rh',5],
+      [67,12,4,'rh',3],
+      [65,16,1,'rh',4],[65,17,1,'rh',4],[65,18,1,'rh',4],[65,19,1,'rh',4],
+      [64,20,2,'rh',3],[64,22,2,'rh',3],
+      [62,24,1,'rh',2],[62,25,1,'rh',2],[62,26,1,'rh',2],[62,27,1,'rh',2],
+      [60,28,4,'rh',1],
+      // Simple LH bass
+      [48,0,4,'lh',5],[48,4,4,'lh',5],[53,8,4,'lh',2],[48,12,4,'lh',5],
+      [53,16,4,'lh',2],[48,20,4,'lh',5],[55,24,4,'lh',1],[48,28,4,'lh',5]
+    ]),
+    buildSong('paal', 'Pål sine høner', 'Norsk folketone', 112, 'easy', [
+      // Key of C: G-A-G-E-C...
+      [67,0,1,'rh',5],[69,1,1,'rh',5],[67,2,1,'rh',4],[64,3,1,'rh',2],
+      [60,4,1,'rh',1],[62,5,1,'rh',2],[64,6,2,'rh',3],
+      [62,8,1,'rh',2],[62,9,1,'rh',2],[64,10,1,'rh',3],[62,11,1,'rh',2],
+      [60,12,4,'rh',1],
+      [67,16,1,'rh',5],[69,17,1,'rh',5],[67,18,1,'rh',4],[64,19,1,'rh',2],
+      [60,20,1,'rh',1],[62,21,1,'rh',2],[64,22,2,'rh',3],
+      [62,24,1,'rh',2],[64,25,1,'rh',3],[62,26,1,'rh',2],[59,27,1,'rh',1],
+      [60,28,4,'rh',1],
+      // LH accompaniment
+      [48,0,2,'lh',5],[55,2,2,'lh',1],[48,4,4,'lh',5],[55,8,4,'lh',1],[48,12,4,'lh',5],
+      [48,16,2,'lh',5],[55,18,2,'lh',1],[48,20,4,'lh',5],[55,24,4,'lh',1],[48,28,4,'lh',5]
+    ]),
+    buildSong('ode', 'Ode til gleden', 'L. van Beethoven', 110, 'med', [
+      [64,0,1,'rh',3],[64,1,1,'rh',3],[65,2,1,'rh',4],[67,3,1,'rh',5],
+      [67,4,1,'rh',5],[65,5,1,'rh',4],[64,6,1,'rh',3],[62,7,1,'rh',2],
+      [60,8,1,'rh',1],[60,9,1,'rh',1],[62,10,1,'rh',2],[64,11,1,'rh',3],
+      [64,12,1.5,'rh',3],[62,13.5,0.5,'rh',2],[62,14,2,'rh',2],
+      [64,16,1,'rh',3],[64,17,1,'rh',3],[65,18,1,'rh',4],[67,19,1,'rh',5],
+      [67,20,1,'rh',5],[65,21,1,'rh',4],[64,22,1,'rh',3],[62,23,1,'rh',2],
+      [60,24,1,'rh',1],[60,25,1,'rh',1],[62,26,1,'rh',2],[64,27,1,'rh',3],
+      [62,28,1.5,'rh',2],[60,29.5,0.5,'rh',1],[60,30,2,'rh',1],
+      // LH chords
+      [48,0,4,'lh',5],[55,0,4,'lh',1],
+      [55,4,4,'lh',1],[50,4,4,'lh',4],
+      [48,8,4,'lh',5],[52,8,4,'lh',3],
+      [55,12,4,'lh',1],[50,12,4,'lh',4],
+      [48,16,4,'lh',5],[55,16,4,'lh',1],
+      [55,20,4,'lh',1],[50,20,4,'lh',4],
+      [48,24,4,'lh',5],[52,24,4,'lh',3],
+      [55,28,2,'lh',1],[48,30,2,'lh',5]
+    ]),
+    buildSong('javielsker', 'Ja, vi elsker dette landet', 'Rikard Nordraak', 96, 'med', [
+      // Arranged in C major for accessibility
+      [67,0,1.5,'rh',5],[65,1.5,0.5,'rh',4],[64,2,1,'rh',3],[62,3,1,'rh',2],
+      [60,4,1,'rh',1],[62,5,1,'rh',2],[64,6,1,'rh',3],[65,7,1,'rh',4],
+      [67,8,1.5,'rh',5],[69,9.5,0.5,'rh',5],[67,10,1,'rh',4],[65,11,1,'rh',3],
+      [64,12,3,'rh',2],
+      [69,16,1.5,'rh',5],[67,17.5,0.5,'rh',4],[65,18,1,'rh',3],[64,19,1,'rh',2],
+      [62,20,1,'rh',1],[64,21,1,'rh',2],[65,22,1,'rh',3],[67,23,1,'rh',4],
+      [64,24,1.5,'rh',3],[62,25.5,0.5,'rh',2],[62,26,2,'rh',2],
+      [60,28,4,'rh',1],
+      // LH
+      [48,0,2,'lh',5],[55,2,2,'lh',1],[48,4,2,'lh',5],[53,6,2,'lh',2],
+      [48,8,2,'lh',5],[53,10,2,'lh',2],[48,12,4,'lh',5],
+      [53,16,2,'lh',2],[48,18,2,'lh',5],[50,20,2,'lh',4],[55,22,2,'lh',1],
+      [48,24,2,'lh',5],[55,26,2,'lh',1],[48,28,4,'lh',5]
+    ]),
+    buildSong('morgen', 'Morgenstemning', 'Edvard Grieg', 92, 'med', [
+      // Pentatonic motif in C major (E-D-C-D-E-G...)
+      [67,0,1,'rh',5],[64,1,1,'rh',3],[62,2,1,'rh',2],
+      [60,3,1,'rh',1],[62,4,1,'rh',2],[64,5,1,'rh',3],
+      [67,6,1,'rh',5],[64,7,1,'rh',3],[62,8,1,'rh',2],
+      [60,9,1,'rh',1],[62,10,0.5,'rh',2],[64,10.5,0.5,'rh',3],[62,11,0.5,'rh',2],[64,11.5,0.5,'rh',3],
+      [67,12,1,'rh',4],[64,13,1,'rh',2],[67,14,1,'rh',4],
+      [69,15,1,'rh',5],[64,16,1,'rh',2],[69,17,1,'rh',5],
+      [67,18,1,'rh',4],[64,19,1,'rh',3],[62,20,1,'rh',2],[60,21,3,'rh',1],
+      // LH gentle drone
+      [48,0,3,'lh',5],[55,0,3,'lh',1],
+      [48,3,3,'lh',5],[52,3,3,'lh',3],
+      [48,6,3,'lh',5],[55,6,3,'lh',1],
+      [48,9,3,'lh',5],[52,9,3,'lh',3],
+      [48,12,3,'lh',5],[55,12,3,'lh',1],
+      [53,15,3,'lh',2],[57,15,3,'lh',1],
+      [55,18,3,'lh',1],[48,21,3,'lh',5]
+    ]),
+    buildSong('dovre', 'Dovregubbens hall', 'Edvard Grieg', 124, 'hard', [
+      // Iconic A-minor theme
+      [57,0,0.5,'rh',1],[59,0.5,0.5,'rh',2],[60,1,0.5,'rh',3],[62,1.5,0.5,'rh',4],
+      [64,2,0.5,'rh',5],[60,2.5,0.5,'rh',3],[64,3,1,'rh',5],
+      [63,4,0.5,'rh',4],[59,4.5,0.5,'rh',2],[63,5,1,'rh',4],
+      [62,6,0.5,'rh',3],[58,6.5,0.5,'rh',1],[62,7,1,'rh',3],
+      [57,8,0.5,'rh',1],[59,8.5,0.5,'rh',2],[60,9,0.5,'rh',3],[62,9.5,0.5,'rh',4],
+      [64,10,0.5,'rh',5],[60,10.5,0.5,'rh',3],[64,11,0.5,'rh',5],[69,11.5,0.5,'rh',5],
+      [67,12,0.5,'rh',4],[64,12.5,0.5,'rh',2],[60,13,0.5,'rh',1],[64,13.5,0.5,'rh',2],
+      [67,14,2,'rh',4],
+      // LH ostinato
+      [45,0,1,'lh',5],[52,1,1,'lh',1],[45,2,1,'lh',5],[52,3,1,'lh',1],
+      [47,4,1,'lh',4],[51,5,1,'lh',2],[46,6,1,'lh',5],[50,7,1,'lh',2],
+      [45,8,1,'lh',5],[52,9,1,'lh',1],[45,10,1,'lh',5],[52,11,1,'lh',1],
+      [48,12,1,'lh',4],[55,13,1,'lh',1],[48,14,2,'lh',4]
+    ])
+  ];
+
+  /* =========================================================
+     3. APPLICATION STATE & PERSISTENCE
+     ========================================================= */
+  const STORAGE_KEY = 'pino_piano_state_v1';
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  })();
+
+  const state = {
+    lang: saved.lang || 'no',
+    scandiH: saved.scandiH !== undefined ? saved.scandiH : true,
+    tab: 'play',
+    viewMode: saved.viewMode || 'blocks', // blocks | sheet | both
+    handMode: 'both',                     // both | rh | lh
+    waitMode: true,
+    metronome: false,
+    tempoPct: 100,
+    muted: true,                          // MUTED BY DEFAULT for physical MIDI piano!
+    soundEngine: saved.soundEngine || 'grand',
+    xp: saved.xp || 0,
+    streak: saved.streak || 1,
+    lastPlayDate: saved.lastPlayDate || null,
+    songStars: saved.songStars || {},
+    customSongs: saved.customSongs || [],
+
+    // Playback runtime
+    songs: [],
+    currentSongId: 'lisa',
+    isPlaying: false,
+    playTime: -1.2, // lead-in seconds
+    waitingNow: false,
+    requiredNotes: new Set(),
+    activeKeys: new Map(), // midi -> velocity
+    sustainDown: false,
+    combo: 0,
+    hits: 0,
+    attempts: 0,
+    particles: [],
+    lastMetroBeat: -1,
+
+    // Keyboard range (auto-zoomed)
+    keyStart: 48, // C3
+    keyEnd: 72,   // C5
+
+    // Chord explorer
+    chordRoot: 0, // C
+    chordType: 'maj',
+    chordInv: 0,
+    chordAwardedKey: '',
+
+    // MIDI
+    midiAccess: null,
+    midiInputs: [],
+    midiLogs: []
+  };
+
+  function rebuildSongList() {
+    state.songs = [...BUILTIN_SONGS, ...state.customSongs];
+  }
+  rebuildSongList();
+
+  function saveState() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.lastPlayDate && state.lastPlayDate !== today) {
+      const diff = (new Date(today) - new Date(state.lastPlayDate)) / 86400000;
+      state.streak = diff === 1 ? state.streak + 1 : 1;
+    }
+    state.lastPlayDate = today;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        lang: state.lang,
+        scandiH: state.scandiH,
+        viewMode: state.viewMode,
+        soundEngine: state.soundEngine,
+        xp: state.xp,
+        streak: state.streak,
+        lastPlayDate: state.lastPlayDate,
+        songStars: state.songStars,
+        customSongs: state.customSongs.slice(0, 12)
+      }));
+    } catch (e) { /* storage quota */ }
+  }
+
+  function addXP(amount) {
+    state.xp += amount;
+    saveState();
+    updateXPUI();
+  }
+
+  function getCurrentSong() {
+    return state.songs.find(s => s.id === state.currentSongId) || state.songs[0];
+  }
+
+  /* =========================================================
+     4. WEB AUDIO ENGINE (MUTED BY DEFAULT, 4 STUDIO ENGINES)
+     ========================================================= */
+  let audioCtx = null;
+  const activeVoices = new Map();
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function playSynthNote(midi, velocity = 90, forceAudio = false) {
+    if (state.muted && !forceAudio) return;
+    ensureAudio();
+    if (!audioCtx) return;
+
+    stopSynthNote(midi);
+    const now = audioCtx.currentTime;
+    const freq = midiToFreq(midi);
+    const vol = Math.max(0.06, (velocity / 127) * 0.28);
+
+    const master = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    master.connect(filter);
+    filter.connect(audioCtx.destination);
+
+    const oscs = [];
+    const engine = state.soundEngine;
+
+    if (engine === 'grand') {
+      filter.frequency.setValueAtTime(Math.min(5500, freq * 7), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.8), now + 1.4);
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      o1.type = 'triangle'; o1.frequency.value = freq;
+      o2.type = 'sine'; o2.frequency.value = freq * 2;
+      g2.gain.value = 0.22;
+      o1.connect(master); o2.connect(g2); g2.connect(master);
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.linearRampToValueAtTime(vol, now + 0.012);
+      master.gain.exponentialRampToValueAtTime(vol * 0.35, now + 0.45);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+      o1.start(now); o2.start(now);
+      oscs.push(o1, o2);
+    } else if (engine === 'rhodes') {
+      filter.frequency.setValueAtTime(3200, now);
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      o1.type = 'sine'; o1.frequency.value = freq;
+      o2.type = 'triangle'; o2.frequency.value = freq * 3;
+      g2.gain.setValueAtTime(0.18, now);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      o1.connect(master); o2.connect(g2); g2.connect(master);
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.linearRampToValueAtTime(vol * 1.1, now + 0.008);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+      o1.start(now); o2.start(now);
+      oscs.push(o1, o2);
+    } else if (engine === 'synth') {
+      filter.frequency.setValueAtTime(2400, now);
+      filter.Q.value = 3;
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      o1.type = 'sawtooth'; o1.frequency.value = freq;
+      o2.type = 'sawtooth'; o2.frequency.value = freq * 1.006;
+      o1.connect(master); o2.connect(master);
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.linearRampToValueAtTime(vol * 0.55, now + 0.02);
+      master.gain.exponentialRampToValueAtTime(vol * 0.3, now + 0.4);
+      o1.start(now); o2.start(now);
+      oscs.push(o1, o2);
+    } else { // lofi
+      filter.frequency.setValueAtTime(1150, now);
+      const o1 = audioCtx.createOscillator();
+      o1.type = 'triangle'; o1.frequency.value = freq * 0.998;
+      o1.connect(master);
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.linearRampToValueAtTime(vol * 0.9, now + 0.025);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+      o1.start(now);
+      oscs.push(o1);
+    }
+
+    activeVoices.set(midi, { oscs, master });
+  }
+
+  function stopSynthNote(midi) {
+    const v = activeVoices.get(midi);
+    if (!v || !audioCtx) return;
+    if (state.sustainDown) return;
+    const now = audioCtx.currentTime;
+    try {
+      v.master.gain.cancelScheduledValues(now);
+      v.master.gain.setTargetAtTime(0.0001, now, 0.04);
+      v.oscs.forEach(o => o.stop(now + 0.15));
+    } catch (e) {}
+    activeVoices.delete(midi);
+  }
+
+  function playClick(accent = false) {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = accent ? 1200 : 820;
+    g.gain.setValueAtTime(0.12, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.05);
+  }
+
+  /* =========================================================
+     5. WEB MIDI API (BLUETOOTH & USB MIDI + DIAGNOSTICS)
+     ========================================================= */
+  function logMidi(msg) {
+    const t = new Date().toLocaleTimeString([], { hour12: false });
+    state.midiLogs.unshift(`[${t}] ${msg}`);
+    if (state.midiLogs.length > 30) state.midiLogs.pop();
+    const el = document.getElementById('midiLog');
+    if (el) el.textContent = state.midiLogs.join('\n');
+  }
+
+  async function initMidi(openModalOnFail = false) {
+    const statusEl = document.getElementById('midiStatusText');
+    if (!navigator.requestMIDIAccess) {
+      const msg = state.lang === 'no'
+        ? 'Nettleseren støtter ikke Web MIDI. Bruk Chrome/Edge på Android/PC, eller Web MIDI Browser på iPhone.'
+        : 'Browser does not support Web MIDI. Use Chrome/Edge on Android/PC, or Web MIDI Browser on iOS.';
+      statusEl.textContent = msg;
+      logMidi('Web MIDI API unavailable');
+      if (openModalOnFail) document.getElementById('midiModal').classList.add('open');
+      return;
+    }
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex: false });
+      state.midiAccess = access;
+      access.onstatechange = () => refreshMidiInputs();
+      refreshMidiInputs();
+      logMidi('Web MIDI API ready');
+    } catch (err) {
+      statusEl.textContent = 'MIDI error: ' + err.message;
+      logMidi('Error: ' + err.message);
+      if (openModalOnFail) document.getElementById('midiModal').classList.add('open');
+    }
+  }
+
+  function refreshMidiInputs() {
+    if (!state.midiAccess) return;
+    const inputs = Array.from(state.midiAccess.inputs.values());
+    state.midiInputs = inputs;
+    inputs.forEach(inp => { inp.onmidimessage = handleMidiMessage; });
+
+    const btn = document.getElementById('btnMidi');
+    const dot = document.getElementById('midiDot');
+    const lbl = document.getElementById('midiLabel');
+    const listEl = document.getElementById('midiDeviceList');
+    const statusEl = document.getElementById('midiStatusText');
+
+    if (inputs.length > 0) {
+      btn.classList.add('connected');
+      dot.classList.add('on');
+      lbl.textContent = inputs[0].name ? inputs[0].name.slice(0, 18) : I18N[state.lang].midi_connected;
+      statusEl.textContent = state.lang === 'no'
+        ? `Tilkoblet ${inputs.length} MIDI-enhet(er). Klar til spilling!`
+        : `Connected to ${inputs.length} MIDI device(s). Ready to play!`;
+      listEl.innerHTML = inputs.map(d =>
+        `<div class="track-row"><span>🎹 <strong>${escapeHtml(d.name || 'MIDI Device')}</strong></span><span style="color:var(--ice-green);">${d.state}</span></div>`
+      ).join('');
+    } else {
+      btn.classList.remove('connected');
+      dot.classList.remove('on');
+      lbl.textContent = I18N[state.lang].connect_midi;
+      statusEl.textContent = state.lang === 'no'
+        ? 'Ingen MIDI-enheter funnet ennå. Koble til USB-kabel eller Bluetooth MIDI-bro og trykk «Søk på nytt».'
+        : 'No MIDI devices detected yet. Connect USB cable or Bluetooth MIDI bridge and tap Rescan.';
+      listEl.innerHTML = '';
+    }
+  }
+
+  function handleMidiMessage(e) {
+    const [status, d1, d2] = e.data;
+    const cmd = status & 0xf0;
+
+    // Flash MIDI indicator
+    const dot = document.getElementById('midiDot');
+    dot.classList.add('pulse');
+    clearTimeout(dot._t);
+    dot._t = setTimeout(() => dot.classList.remove('pulse'), 110);
+
+    if (cmd === 0x90 && d2 > 0) {
+      logMidi(`NOTE ON  ${noteName(d1, true)} (midi ${d1}) vel=${d2}`);
+      triggerNoteOn(d1, d2);
+    } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+      triggerNoteOff(d1);
+    } else if (cmd === 0xb0 && d1 === 64) {
+      state.sustainDown = d2 >= 64;
+      document.getElementById('hudSustain').textContent = state.sustainDown ? 'ON' : 'OFF';
+      logMidi(`SUSTAIN  ${state.sustainDown ? 'DOWN' : 'UP'} (${d2})`);
+      if (!state.sustainDown) {
+        activeVoices.forEach((_, m) => { if (!state.activeKeys.has(m)) stopSynthNote(m); });
+      }
+    }
+  }
+
+  /* =========================================================
+     6. NOTE INPUT HANDLING & GAMIFICATION SCORING
+     ========================================================= */
+  function triggerNoteOn(midi, velocity = 96) {
+    state.activeKeys.set(midi, velocity);
+    playSynthNote(midi, velocity, false);
+    updateKeyVisual(midi, true);
+    spawnFrostParticles(midi, velocity);
+
+    if (state.tab === 'chords') {
+      checkChordMatch();
+      return;
+    }
+
+    if (state.tab === 'play' && state.isPlaying) {
+      evaluatePlayNote(midi);
+    }
+  }
+
+  function triggerNoteOff(midi) {
+    state.activeKeys.delete(midi);
+    stopSynthNote(midi);
+    updateKeyVisual(midi, false);
+  }
+
+  function evaluatePlayNote(midi) {
+    const song = getCurrentSong();
+    const hitWindow = 0.28;
+    let matched = false;
+
+    for (const n of song.notes) {
+      if (n.hit) continue;
+      if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+      const dt = Math.abs(n.time - state.playTime);
+      if (n.midi === midi && dt <= hitWindow) {
+        n.hit = true;
+        matched = true;
+        state.hits++;
+        state.attempts++;
+        state.combo++;
+        flashKeyStatus(midi, 'hit-ok');
+        if (state.combo > 0 && state.combo % 10 === 0) addXP(10);
+        break;
+      }
+    }
+
+    if (!matched && state.playTime > 0) {
+      state.attempts++;
+      state.combo = 0;
+      flashKeyStatus(midi, 'hit-err');
+    }
+
+    updateHudStats();
+
+    // Release wait mode if all required notes are now hit
+    if (state.waitingNow) {
+      let stillWaiting = false;
+      for (const n of song.notes) {
+        if (n.hit) continue;
+        if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+        if (n.time <= state.playTime + 0.04) { stillWaiting = true; break; }
+      }
+      if (!stillWaiting) {
+        state.waitingNow = false;
+        document.getElementById('waitBadge').classList.remove('show');
+      }
+    }
+  }
+
+  function updateHudStats() {
+    const acc = state.attempts > 0 ? Math.round((state.hits / state.attempts) * 100) : 100;
+    document.getElementById('hudAcc').textContent = acc + '%';
+    document.getElementById('hudCombo').textContent = state.combo + 'x';
+  }
+
+  function spawnFrostParticles(midi, velocity) {
+    const rect = getKeyRect(midi);
+    if (!rect) return;
+    const canvas = document.getElementById('stageCanvas');
+    const cRect = canvas.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 - cRect.left;
+    const y = cRect.height - 4;
+    const count = Math.min(14, 5 + Math.floor(velocity / 16));
+    for (let i = 0; i < count; i++) {
+      state.particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: -1.6 - Math.random() * 3.4,
+        life: 1,
+        size: 1.8 + Math.random() * 2.8,
+        color: Math.random() > 0.35 ? '#67e8f9' : '#a78bfa'
+      });
+    }
+  }
+
+  /* =========================================================
+     7. SMART AUTO-ZOOM VIRTUAL PIANO KEYBOARD
+     ========================================================= */
+  const keyElements = new Map();
+
+  function computeAutoRange() {
+    if (state.tab === 'chords') {
+      state.keyStart = 48; // C3
+      state.keyEnd = 76;   // E5
+      return;
+    }
+    const song = getCurrentSong();
+    let minM = 60, maxM = 72;
+    if (song && song.notes.length) {
+      minM = 127; maxM = 0;
+      for (const n of song.notes) {
+        if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+        if (n.midi < minM) minM = n.midi;
+        if (n.midi > maxM) maxM = n.midi;
+      }
+      if (minM > maxM) { minM = 48; maxM = 72; }
+    }
+    // Snap outward to clean white keys (C or F) with breathing room
+    let start = Math.max(21, minM - 2);
+    let end = Math.min(108, maxM + 2);
+    while (IS_BLACK[start % 12]) start--;
+    while (IS_BLACK[end % 12]) end++;
+    if (end - start < 24) {
+      const pad = Math.ceil((24 - (end - start)) / 2);
+      start = Math.max(21, start - pad);
+      end = Math.min(108, end + pad);
+      while (IS_BLACK[start % 12]) start--;
+      while (IS_BLACK[end % 12]) end++;
+    }
+    state.keyStart = start;
+    state.keyEnd = end;
+  }
+
+  function renderKeyboard() {
+    const container = document.getElementById('pianoKeys');
+    container.innerHTML = '';
+    keyElements.clear();
+
+    const whites = [];
+    for (let m = state.keyStart; m <= state.keyEnd; m++) {
+      if (!IS_BLACK[m % 12]) whites.push(m);
+    }
+    const whiteCount = whites.length;
+    const whiteWidthPct = 100 / whiteCount;
+
+    // Render white keys
+    whites.forEach((m, idx) => {
+      const el = document.createElement('div');
+      el.className = 'w-key';
+      el.dataset.midi = m;
+      const lbl = document.createElement('span');
+      lbl.className = 'key-lbl';
+      lbl.textContent = (m % 12 === 0) ? noteName(m, true) : noteName(m, false);
+      el.appendChild(lbl);
+      bindKeyPointer(el, m);
+      container.appendChild(el);
+      keyElements.set(m, el);
+
+      // Check if next midi is a black key
+      if (m + 1 <= state.keyEnd && IS_BLACK[(m + 1) % 12]) {
+        const bm = m + 1;
+        const bel = document.createElement('div');
+        bel.className = 'b-key';
+        bel.dataset.midi = bm;
+        const bw = whiteWidthPct * 0.62;
+        bel.style.width = bw + '%';
+        bel.style.left = ((idx + 1) * whiteWidthPct - bw / 2) + '%';
+        const blbl = document.createElement('span');
+        blbl.className = 'key-lbl';
+        blbl.textContent = noteName(bm, false);
+        bel.appendChild(blbl);
+        bindKeyPointer(bel, bm);
+        container.appendChild(bel);
+        keyElements.set(bm, bel);
+      }
+    });
+
+    if (state.tab === 'chords') applyChordHighlights();
+  }
+
+  function bindKeyPointer(el, midi) {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      triggerNoteOn(midi, 100);
+    });
+    const up = (e) => {
+      e.preventDefault();
+      if (state.activeKeys.has(midi)) triggerNoteOff(midi);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
+  function updateKeyVisual(midi, pressed) {
+    const el = keyElements.get(midi);
+    if (!el) return;
+    el.classList.toggle('pressed', pressed);
+  }
+
+  function flashKeyStatus(midi, cls) {
+    const el = keyElements.get(midi);
+    if (!el) return;
+    el.classList.add(cls);
+    clearTimeout(el._ft);
+    el._ft = setTimeout(() => el.classList.remove(cls), 220);
+  }
+
+  function getKeyRect(midi) {
+    const el = keyElements.get(midi);
+    return el ? el.getBoundingClientRect() : null;
+  }
+
+  function clearKeyGuides() {
+    keyElements.forEach(el => {
+      el.classList.remove('guide-rh', 'guide-lh');
+      const old = el.querySelector('.finger-badge');
+      if (old) old.remove();
+    });
+  }
+
+  function setKeyGuide(midi, hand, finger) {
+    const el = keyElements.get(midi);
+    if (!el) return;
+    el.classList.add(hand === 'lh' ? 'guide-lh' : 'guide-rh');
+    if (finger && !el.querySelector('.finger-badge')) {
+      const b = document.createElement('span');
+      b.className = 'finger-badge' + (hand === 'lh' ? ' lh' : '');
+      b.textContent = finger;
+      el.insertBefore(b, el.firstChild);
+    }
+  }
+
+  /* =========================================================
+     8. DUAL-VIEW CANVAS RENDERER (FALLING BLOCKS + SHEET MUSIC)
+     ========================================================= */
+  const stageCanvas = document.getElementById('stageCanvas');
+  const ctx = stageCanvas.getContext('2d');
+  let lastFrameTs = 0;
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = stageCanvas.parentElement.getBoundingClientRect();
+    stageCanvas.width = Math.max(1, Math.floor(r.width * dpr));
+    stageCanvas.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const sc = document.getElementById('chordStaffCanvas');
+    if (sc && sc.parentElement.clientWidth > 0) {
+      const sr = sc.parentElement.getBoundingClientRect();
+      sc.width = Math.max(1, Math.floor(sr.width * dpr));
+      sc.height = Math.max(1, Math.floor(sr.height * dpr));
+      drawChordStaff();
+    }
+  }
+
+  function midiToStaffStep(midi) {
+    // Diatonic step relative to C4 (60) -> 0
+    const oct = Math.floor(midi / 12) - 5;
+    const stepMap = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+    return oct * 7 + stepMap[midi % 12];
+  }
+
+  function drawSheetRegion(x0, y0, w, h, song) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, w, h);
+    ctx.clip();
+
+    // Arctic glass background for sheet music
+    ctx.fillStyle = 'rgba(7, 17, 32, 0.92)';
+    ctx.fillRect(x0, y0, w, h);
+
+    const midY = y0 + h * 0.5;
+    const lineGap = Math.max(6, Math.min(10, h / 17));
+    const trebleBaseY = midY - lineGap * 1.4; // E4 line
+    const bassTopY = midY + lineGap * 1.4;    // A3 line
+
+    // Draw Treble & Bass 5-line staves
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      const ty = trebleBaseY - i * lineGap;
+      ctx.beginPath(); ctx.moveTo(x0 + 16, ty); ctx.lineTo(x0 + w - 12, ty); ctx.stroke();
+      const by = bassTopY + i * lineGap;
+      ctx.beginPath(); ctx.moveTo(x0 + 16, by); ctx.lineTo(x0 + w - 12, by); ctx.stroke();
+    }
+
+    // Clef labels
+    ctx.fillStyle = 'rgba(103, 232, 249, 0.78)';
+    ctx.font = `700 ${Math.round(lineGap * 3.1)}px serif`;
+    ctx.fillText('𝄞', x0 + 18, trebleBaseY - lineGap * 0.3);
+    ctx.font = `700 ${Math.round(lineGap * 2.5)}px serif`;
+    ctx.fillText('𝄢', x0 + 20, bassTopY + lineGap * 2.6);
+
+    // Playhead vertical line
+    const playheadX = x0 + Math.min(125, w * 0.22);
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(playheadX, y0 + 8); ctx.lineTo(playheadX, y0 + h - 8); ctx.stroke();
+
+    // Pixels per second
+    const pxPerSec = 95;
+    const secPerBeat = 60 / song.bpm;
+
+    // Bar lines
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1;
+    for (let b = 0; b * secPerBeat < song.duration; b += 4) {
+      const bx = playheadX + (b * secPerBeat - state.playTime) * pxPerSec;
+      if (bx > x0 + 50 && bx < x0 + w) {
+        ctx.beginPath();
+        ctx.moveTo(bx, trebleBaseY - 4 * lineGap);
+        ctx.lineTo(bx, bassTopY + 4 * lineGap);
+        ctx.stroke();
+      }
+    }
+
+    // Draw notes
+    for (const n of song.notes) {
+      if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+      const nx = playheadX + (n.time - state.playTime) * pxPerSec;
+      if (nx < x0 + 48 || nx > x0 + w + 20) continue;
+
+      const step = midiToStaffStep(n.midi); // 0 = C4
+      let ny;
+      const isTreble = n.hand === 'rh' || (n.hand !== 'lh' && n.midi >= 60);
+      if (isTreble) {
+        // E4 is step 2 -> trebleBaseY
+        ny = trebleBaseY - (step - 2) * (lineGap / 2);
+      } else {
+        // A3 is step -2 -> bassTopY
+        ny = bassTopY - (step - (-2)) * (lineGap / 2);
+      }
+
+      // Ledger line for Middle C
+      if (n.midi === 60) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.beginPath(); ctx.moveTo(nx - 8, ny); ctx.lineTo(nx + 8, ny); ctx.stroke();
+      }
+
+      const color = n.hit ? '#34d399' : (n.hand === 'lh' ? '#a78bfa' : '#38bdf8');
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+
+      // Note head
+      ctx.beginPath();
+      ctx.ellipse(nx, ny, lineGap * 0.56, lineGap * 0.4, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stem
+      ctx.lineWidth = 1.4;
+      const stemUp = isTreble ? (step < 6) : (step < -6);
+      ctx.beginPath();
+      if (stemUp) {
+        ctx.moveTo(nx + lineGap * 0.5, ny);
+        ctx.lineTo(nx + lineGap * 0.5, ny - lineGap * 2.6);
+      } else {
+        ctx.moveTo(nx - lineGap * 0.5, ny);
+        ctx.lineTo(nx - lineGap * 0.5, ny + lineGap * 2.6);
+      }
+      ctx.stroke();
+
+      // Sharp indicator
+      if (IS_BLACK[n.midi % 12]) {
+        ctx.font = `700 ${Math.round(lineGap * 1.25)}px sans-serif`;
+        ctx.fillText('♯', nx - lineGap * 1.35, ny + lineGap * 0.4);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawFallingBlocks(x0, y0, w, h, song) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, w, h);
+    ctx.clip();
+
+    const cRect = stageCanvas.getBoundingClientRect();
+    const hitY = y0 + h - 4;
+    const lookAheadSec = 2.6;
+    const pxPerSec = (h - 14) / lookAheadSec;
+
+    // Subtle vertical guide lines for C keys
+    keyElements.forEach((el, midi) => {
+      if (midi % 12 === 0) {
+        const kr = el.getBoundingClientRect();
+        const kx = kr.left - cRect.left;
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(kx, y0); ctx.lineTo(kx, hitY); ctx.stroke();
+      }
+    });
+
+    // Hit line glow
+    const grad = ctx.createLinearGradient(0, hitY - 12, 0, hitY);
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    grad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x0, hitY - 12, w, 12);
+
+    clearKeyGuides();
+
+    for (const n of song.notes) {
+      if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+      const kr = getKeyRect(n.midi);
+      if (!kr) continue;
+
+      const dtStart = n.time - state.playTime;
+      const dtEnd = (n.time + n.dur) - state.playTime;
+      if (dtEnd < -0.25 || dtStart > lookAheadSec) continue;
+
+      const bx = kr.left - cRect.left + 1;
+      const bw = Math.max(6, kr.width - 2);
+      const bottomY = hitY - dtStart * pxPerSec;
+      const topY = hitY - dtEnd * pxPerSec;
+      const bh = Math.max(10, bottomY - topY);
+
+      const isLH = n.hand === 'lh';
+      const fill = n.hit
+        ? 'rgba(52, 211, 153, 0.92)'
+        : (isLH ? 'rgba(167, 139, 250, 0.9)' : 'rgba(56, 189, 248, 0.92)');
+
+      // Highlight keyboard key when note approaches hit line
+      if (dtStart <= 0.14 && dtEnd >= -0.05 && !n.hit) {
+        setKeyGuide(n.midi, n.hand, n.finger);
+      }
+
+      // Draw glossy ice block
+      ctx.fillStyle = fill;
+      roundRect(ctx, bx, topY, bw, bh, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Finger number or note name inside block
+      if (bh >= 16 && bw >= 14) {
+        ctx.fillStyle = '#04101f';
+        ctx.font = '800 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.finger ? String(n.finger) : noteName(n.midi), bx + bw / 2, topY + bh / 2);
+      }
+    }
+
+    // Draw frost spark particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.life -= 0.032;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function animationLoop(ts) {
+    const dt = lastFrameTs ? Math.min(0.05, (ts - lastFrameTs) / 1000) : 0;
+    lastFrameTs = ts;
+
+    if (state.tab === 'play') {
+      const song = getCurrentSong();
+      if (state.isPlaying && song) {
+        // Check wait mode before advancing time
+        if (state.waitMode) {
+          let blocked = false;
+          for (const n of song.notes) {
+            if (n.hit) continue;
+            if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+            if (n.time <= state.playTime + 0.02) {
+              // If key is already held right now, auto-accept
+              if (state.activeKeys.has(n.midi)) {
+                n.hit = true; state.hits++; state.attempts++; state.combo++;
+                updateHudStats();
+              } else {
+                blocked = true;
+              }
+            }
+          }
+          state.waitingNow = blocked;
+          document.getElementById('waitBadge').classList.toggle('show', blocked);
+        } else {
+          state.waitingNow = false;
+          document.getElementById('waitBadge').classList.remove('show');
+        }
+
+        if (!state.waitingNow) {
+          state.playTime += dt * (state.tempoPct / 100);
+
+          // Metronome click
+          if (state.metronome && state.playTime >= 0) {
+            const beat = Math.floor(state.playTime / (60 / song.bpm));
+            if (beat !== state.lastMetroBeat) {
+              state.lastMetroBeat = beat;
+              playClick(beat % 4 === 0);
+            }
+          }
+
+          // Song finished?
+          if (state.playTime >= song.duration) {
+            finishSong(song);
+          }
+        }
+      }
+
+      // Render stage
+      const w = stageCanvas.clientWidth;
+      const h = stageCanvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.viewMode === 'blocks') {
+        drawFallingBlocks(0, 0, w, h, song);
+      } else if (state.viewMode === 'sheet') {
+        drawSheetRegion(0, 0, w, h, song);
+        // Still highlight current wait/upcoming notes on piano keys
+        clearKeyGuides();
+        for (const n of song.notes) {
+          if (state.handMode !== 'both' && n.hand !== state.handMode) continue;
+          if (!n.hit && n.time - state.playTime <= 0.14 && n.time + n.dur >= state.playTime) {
+            setKeyGuide(n.midi, n.hand, n.finger);
+          }
+        }
+      } else { // both
+        const split = Math.floor(h * 0.44);
+        drawSheetRegion(0, 0, w, split, song);
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.35)';
+        ctx.beginPath(); ctx.moveTo(0, split); ctx.lineTo(w, split); ctx.stroke();
+        drawFallingBlocks(0, split, w, h - split, song);
+      }
+    }
+
+    requestAnimationFrame(animationLoop);
+  }
+
+  function finishSong(song) {
+    state.isPlaying = false;
+    updatePlayBtn();
+    const acc = state.attempts > 0 ? Math.round((state.hits / state.attempts) * 100) : 100;
+    const stars = acc >= 90 ? 3 : acc >= 70 ? 2 : 1;
+    const xpGain = 40 + stars * 30;
+    if ((state.songStars[song.id] || 0) < stars) state.songStars[song.id] = stars;
+    addXP(xpGain);
+    renderSongLibrary();
+
+    document.getElementById('resStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('resTitle').textContent = song.title;
+    document.getElementById('resStats').textContent = state.lang === 'no'
+      ? `${acc}% treffsikkerhet • +${xpGain} XP`
+      : `${acc}% accuracy • +${xpGain} XP`;
+    document.getElementById('resultModal').classList.add('open');
+  }
+
+  function resetSongPlayback(autoPlay = false) {
+    const song = getCurrentSong();
+    song.notes.forEach(n => { n.hit = false; n.missed = false; });
+    state.playTime = -1.2;
+    state.waitingNow = false;
+    state.combo = 0;
+    state.hits = 0;
+    state.attempts = 0;
+    state.lastMetroBeat = -1;
+    state.isPlaying = autoPlay;
+    document.getElementById('waitBadge').classList.remove('show');
+    document.getElementById('hudSongTitle').textContent = song.title;
+    updateHudStats();
+    updatePlayBtn();
+    computeAutoRange();
+    renderKeyboard();
+  }
+
+  /* =========================================================
+     9. VISUAL CHORD EXPLORER (AKKORDUFORSKER)
+     ========================================================= */
+  const CHORD_FORMULAS = {
+    maj:  { iv: [0, 4, 7],     fingers: [1, 3, 5] },
+    min:  { iv: [0, 3, 7],     fingers: [1, 3, 5] },
+    '7':  { iv: [0, 4, 7, 10], fingers: [1, 2, 3, 5] },
+    maj7: { iv: [0, 4, 7, 11], fingers: [1, 2, 3, 5] },
+    sus2: { iv: [0, 2, 7],     fingers: [1, 2, 5] },
+    sus4: { iv: [0, 5, 7],     fingers: [1, 4, 5] },
+    dim:  { iv: [0, 3, 6],     fingers: [1, 3, 5] }
+  };
+
+  function getActiveChordNotes() {
+    const baseMidi = 60 + state.chordRoot; // C4..B4
+    const formula = CHORD_FORMULAS[state.chordType];
+    let notes = formula.iv.map(v => baseMidi + v);
+    for (let i = 0; i < state.chordInv; i++) {
+      notes[0] += 12;
+      notes.sort((a, b) => a - b);
+    }
+    return { notes, fingers: formula.fingers };
+  }
+
+  function renderChordControls() {
+    const rootsEl = document.getElementById('chordRoots');
+    rootsEl.innerHTML = '';
+    for (let i = 0; i < 12; i++) {
+      const b = document.createElement('button');
+      b.className = 'chord-btn' + (state.chordRoot === i ? ' active' : '');
+      b.textContent = noteName(60 + i, false);
+      b.onclick = () => { state.chordRoot = i; updateChordView(); };
+      rootsEl.appendChild(b);
+    }
+
+    const typesEl = document.getElementById('chordTypes');
+    typesEl.innerHTML = '';
+    Object.keys(CHORD_FORMULAS).forEach(k => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn' + (state.chordType === k ? ' active' : '');
+      b.textContent = I18N[state.lang].chordNames[k];
+      b.onclick = () => { state.chordType = k; updateChordView(); };
+      typesEl.appendChild(b);
+    });
+  }
+
+  function updateChordView() {
+    renderChordControls();
+    const { notes } = getActiveChordNotes();
+    const rootLbl = noteName(60 + state.chordRoot, false);
+    const typeLbl = I18N[state.lang].chordNames[state.chordType];
+    document.getElementById('chordHeader').textContent = `${rootLbl} ${typeLbl}`;
+    document.getElementById('chordNotesText').textContent = notes.map(m => noteName(m, true)).join(' – ');
+    const fb = document.getElementById('chordFeedback');
+    fb.classList.remove('success');
+    fb.textContent = I18N[state.lang].chord_try;
+    applyChordHighlights();
+    drawChordStaff();
+  }
+
+  function applyChordHighlights() {
+    clearKeyGuides();
+    const { notes, fingers } = getActiveChordNotes();
+    notes.forEach((m, i) => setKeyGuide(m, 'rh', fingers[i] || (i + 1)));
+  }
+
+  function drawChordStaff() {
+    const c = document.getElementById('chordStaffCanvas');
+    if (!c || !c.width) return;
+    const g = c.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = c.clientWidth, h = c.clientHeight;
+    g.clearRect(0, 0, w, h);
+
+    const gap = Math.max(7, Math.min(11, h / 11));
+    const baseY = h * 0.68; // E4 line
+    g.strokeStyle = 'rgba(148,163,184,0.45)';
+    g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      const y = baseY - i * gap;
+      g.beginPath(); g.moveTo(22, y); g.lineTo(w - 22, y); g.stroke();
+    }
+    g.fillStyle = '#67e8f9';
+    g.font = `700 ${Math.round(gap * 3.4)}px serif`;
+    g.fillText('𝄞', 24, baseY - gap * 0.2);
+
+    const { notes } = getActiveChordNotes();
+    const cx = w * 0.54;
+    notes.forEach((m, idx) => {
+      const step = midiToStaffStep(m);
+      const ny = baseY - (step - 2) * (gap / 2);
+      if (m === 60 || m === 81) {
+        g.strokeStyle = 'rgba(148,163,184,0.7)';
+        g.beginPath(); g.moveTo(cx - 12, ny); g.lineTo(cx + 12, ny); g.stroke();
+      }
+      g.fillStyle = '#38bdf8';
+      g.beginPath();
+      g.ellipse(cx + (idx % 2 === 1 && idx > 0 && notes[idx] - notes[idx-1] <= 2 ? gap * 1.1 : 0), ny, gap * 0.65, gap * 0.45, -0.2, 0, Math.PI * 2);
+      g.fill();
+      if (IS_BLACK[m % 12]) {
+        g.fillStyle = '#fbbf24';
+        g.font = `700 ${Math.round(gap * 1.4)}px sans-serif`;
+        g.fillText('♯', cx - gap * 1.6, ny + gap * 0.45);
+      }
+    });
+  }
+
+  function checkChordMatch() {
+    const { notes } = getActiveChordNotes();
+    const targetPCs = new Set(notes.map(m => m % 12));
+    const heldPCs = new Set(Array.from(state.activeKeys.keys()).map(m => m % 12));
+    let ok = true;
+    targetPCs.forEach(pc => { if (!heldPCs.has(pc)) ok = false; });
+    if (ok) {
+      const key = `${state.chordRoot}_${state.chordType}_${state.chordInv}`;
+      const fb = document.getElementById('chordFeedback');
+      fb.classList.add('success');
+      fb.textContent = I18N[state.lang].chord_ok;
+      if (state.chordAwardedKey !== key) {
+        state.chordAwardedKey = key;
+        addXP(15);
+      }
+    }
+  }
+
+  /* =========================================================
+     10. PURE-JS STANDARD MIDI FILE (.mid) PARSER & IMPORTER
+     ========================================================= */
+  let pendingMidiImport = null;
+
+  function parseMidiFile(buffer, fileName) {
+    const data = new DataView(buffer);
+    let p = 0;
+    const readStr = (len) => {
+      let s = ''; for (let i = 0; i < len; i++) s += String.fromCharCode(data.getUint8(p++)); return s;
+    };
+    const readU32 = () => { const v = data.getUint32(p); p += 4; return v; };
+    const readU16 = () => { const v = data.getUint16(p); p += 2; return v; };
+    const readVar = () => {
+      let val = 0, b;
+      do { b = data.getUint8(p++); val = (val << 7) | (b & 0x7f); } while (b & 0x80);
+      return val;
+    };
+
+    if (readStr(4) !== 'MThd') throw new Error('Invalid MIDI header');
+    const hdrLen = readU32();
+    const format = readU16();
+    const numTracks = readU16();
+    const division = readU16();
+    p = 8 + hdrLen;
+
+    const tpq = division & 0x7fff;
+    let tempoUs = 500000; // 120 BPM default
+    const rawTracks = [];
+
+    for (let t = 0; t < numTracks; t++) {
+      if (p + 8 > data.byteLength) break;
+      const chunkId = readStr(4);
+      const chunkLen = readU32();
+      const end = p + chunkLen;
+      if (chunkId !== 'MTrk') { p = end; continue; }
+
+      let tick = 0, runningStatus = 0;
+      const active = new Map();
+      const notes = [];
+      let trackName = `Spor ${t + 1}`;
+
+      while (p < end) {
+        tick += readVar();
+        let status = data.getUint8(p);
+        if (status < 0x80) {
+          status = runningStatus;
+        } else {
+          p++;
+          if (status < 0xf0) runningStatus = status;
+        }
+
+        if (status === 0xff) {
+          const metaType = data.getUint8(p++);
+          const len = readVar();
+          if (metaType === 0x51 && len === 3) {
+            tempoUs = (data.getUint8(p) << 16) | (data.getUint8(p+1) << 8) | data.getUint8(p+2);
+          } else if (metaType === 0x03 && len > 0) {
+            let nm = '';
+            for (let i = 0; i < len; i++) nm += String.fromCharCode(data.getUint8(p + i));
+            if (nm.trim()) trackName = nm.trim();
+          }
+          p += len;
+        } else if (status === 0xf0 || status === 0xf7) {
+          p += readVar();
+        } else {
+          const cmd = status & 0xf0;
+          if (cmd === 0x90 || cmd === 0x80) {
+            const note = data.getUint8(p++);
+            const vel = data.getUint8(p++);
+            if (cmd === 0x90 && vel > 0) {
+              active.set(note, tick);
+            } else if (active.has(note)) {
+              const st = active.get(note);
+              active.delete(note);
+              notes.push({ midi: note, startTick: st, durTick: Math.max(1, tick - st) });
+            }
+          } else if (cmd === 0xc0 || cmd === 0xd0) {
+            p += 1;
+          } else {
+            p += 2;
+          }
+        }
+      }
+      p = end;
+      if (notes.length > 0) {
+        const avgPitch = notes.reduce((s, n) => s + n.midi, 0) / notes.length;
+        rawTracks.push({ name: trackName, notes, avgPitch, hand: avgPitch >= 60 ? 'rh' : 'lh' });
+      }
+    }
+
+    const bpm = Math.round(60000000 / tempoUs);
+    const secPerTick = (tempoUs / 1000000) / tpq;
+    return {
+      title: fileName.replace(/\.(mid|midi)$/i, ''),
+      bpm,
+      secPerTick,
+      tracks: rawTracks
+    };
+  }
+
+  function handleMidiFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = parseMidiFile(reader.result, file.name);
+        if (!parsed.tracks.length) { alert('Fant ingen noter i denne MIDI-filen.'); return; }
+        pendingMidiImport = parsed;
+        // If single track, offer auto-split by middle C
+        if (parsed.tracks.length === 1) parsed.tracks[0].hand = 'auto';
+        document.getElementById('importedTracksArea').style.display = 'block';
+        document.getElementById('importFileName').textContent = `📄 ${parsed.title} (${parsed.bpm} BPM)`;
+        const list = document.getElementById('importTrackList');
+        list.innerHTML = parsed.tracks.map((tr, i) => `
+          <div class="track-row">
+            <span>${escapeHtml(tr.name)} (${tr.notes.length} noter)</span>
+            <select class="ice-select track-hand-sel" data-idx="${i}">
+              <option value="rh" ${tr.hand==='rh'?'selected':''}>Høyre hånd</option>
+              <option value="lh" ${tr.hand==='lh'?'selected':''}>Venstre hånd</option>
+              <option value="auto" ${tr.hand==='auto'?'selected':''}>Auto (Splitt ved C4)</option>
+              <option value="off">Ignorer</option>
+            </select>
+          </div>
+        `).join('');
+      } catch (err) {
+        alert('Kunne ikke lese MIDI-fil: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function commitMidiImport() {
+    if (!pendingMidiImport) return;
+    const sels = document.querySelectorAll('.track-hand-sel');
+    const notes = [];
+    let idCounter = 0;
+    sels.forEach(sel => {
+      const idx = Number(sel.dataset.idx);
+      const mode = sel.value;
+      if (mode === 'off') return;
+      const tr = pendingMidiImport.tracks[idx];
+      tr.notes.forEach(n => {
+        const hand = mode === 'auto' ? (n.midi >= 60 ? 'rh' : 'lh') : mode;
+        notes.push({
+          id: idCounter++,
+          midi: n.midi,
+          time: n.startTick * pendingMidiImport.secPerTick,
+          dur: Math.max(0.12, n.durTick * pendingMidiImport.secPerTick),
+          hand,
+          finger: null,
+          hit: false,
+          missed: false
+        });
+      });
+    });
+    notes.sort((a, b) => a.time - b.time);
+    const minT = notes.length ? notes[0].time : 0;
+    notes.forEach(n => { n.time -= minT; });
+    const duration = notes.reduce((mx, n) => Math.max(mx, n.time + n.dur), 2) + 0.8;
+
+    const newSong = {
+      id: 'custom_' + Date.now(),
+      title: pendingMidiImport.title,
+      composer: 'Importert MIDI',
+      bpm: pendingMidiImport.bpm,
+      diff: 'custom',
+      notes,
+      duration,
+      custom: true
+    };
+    state.customSongs.unshift(newSong);
+    rebuildSongList();
+    saveState();
+    populateSongSelect();
+    renderSongLibrary();
+    state.currentSongId = newSong.id;
+    document.getElementById('songSelect').value = newSong.id;
+    document.getElementById('importedTracksArea').style.display = 'none';
+    switchTab('play');
+    resetSongPlayback(false);
+  }
+
+  /* =========================================================
+     11. UI BINDINGS, LOCALIZATION & COMPUTER KEYBOARD FALLBACK
+     ========================================================= */
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function applyLocalization() {
+    const dict = I18N[state.lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    document.getElementById('btnLang').textContent = state.lang.toUpperCase();
+    document.getElementById('btnNotation').textContent = state.scandiH ? 'H / B' : 'B / Bb';
+    document.getElementById('waitBadge').textContent = dict.wait_prompt;
+    updateMuteUI();
+    updatePlayBtn();
+    updateXPUI();
+    renderSongLibrary();
+    if (state.tab === 'chords') updateChordView();
+    renderKeyboard();
+  }
+
+  function updateXPUI() {
+    const ranks = I18N[state.lang].ranks;
+    const lvl = Math.min(ranks.length - 1, Math.floor(state.xp / 200));
+    const pct = Math.min(100, ((state.xp % 200) / 200) * 100);
+    document.getElementById('rankName').textContent = ranks[lvl];
+    document.getElementById('xpBar').style.width = pct + '%';
+    document.getElementById('streakTxt').textContent = `🔥${state.streak}`;
+  }
+
+  function updateMuteUI() {
+    const btn = document.getElementById('btnMute');
+    const icon = document.getElementById('muteIcon');
+    const lbl = document.getElementById('muteLabel');
+    if (state.muted) {
+      btn.classList.add('warn'); btn.classList.remove('active');
+      icon.textContent = '🔇';
+      lbl.textContent = I18N[state.lang].ext_audio;
+    } else {
+      btn.classList.remove('warn'); btn.classList.add('active');
+      icon.textContent = '🔊';
+      lbl.textContent = I18N[state.lang].int_audio;
+    }
+  }
+
+  function updatePlayBtn() {
+    const btn = document.getElementById('btnPlayPause');
+    btn.innerHTML = state.isPlaying
+      ? `⏸ <span>${I18N[state.lang].pause}</span>`
+      : `▶ <span>${I18N[state.lang].play}</span>`;
+  }
+
+  function populateSongSelect() {
+    const sel = document.getElementById('songSelect');
+    sel.innerHTML = state.songs.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+    sel.value = state.currentSongId;
+  }
+
+  function renderSongLibrary() {
+    const grid = document.getElementById('songGrid');
+    const dict = I18N[state.lang];
+    document.getElementById('songCountLbl').textContent = `${state.songs.length} sanger`;
+    grid.innerHTML = state.songs.map(s => {
+      const stars = state.songStars[s.id] || 0;
+      const diffCls = s.diff === 'med' ? 'med' : s.diff === 'hard' ? 'hard' : '';
+      return `
+        <div class="song-card ${s.id === state.currentSongId ? 'selected' : ''}" data-song="${s.id}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <span class="song-title">${escapeHtml(s.title)}</span>
+            <span class="badge-diff ${diffCls}">${dict.diff[s.diff] || s.diff}</span>
+          </div>
+          <div class="song-meta">
+            <span>${escapeHtml(s.composer)}</span>
+            <span>${s.bpm} BPM</span>
+          </div>
+          <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.song-card').forEach(card => {
+      card.onclick = () => {
+        state.currentSongId = card.dataset.song;
+        document.getElementById('songSelect').value = state.currentSongId;
+        switchTab('play');
+        resetSongPlayback(false);
+      };
+    });
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.getElementById('tabPlay').style.display = tab === 'play' ? 'flex' : 'none';
+    document.getElementById('playSubbar').style.display = tab === 'play' ? 'flex' : 'none';
+    document.getElementById('tabChords').classList.toggle('active', tab === 'chords');
+    document.getElementById('tabLibrary').classList.toggle('active', tab === 'library');
+    if (tab !== 'play') state.isPlaying = false;
+    updatePlayBtn();
+    computeAutoRange();
+    renderKeyboard();
+    if (tab === 'chords') updateChordView();
+    setTimeout(resizeCanvases, 30);
+  }
+
+  // Event listeners
+  document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+  document.getElementById('btnMidi').onclick = () => {
+    document.getElementById('midiModal').classList.add('open');
+    initMidi(true);
+  };
+  document.getElementById('btnCloseMidiModal').onclick = () => document.getElementById('midiModal').classList.remove('open');
+  document.getElementById('btnRescanMidi').onclick = () => initMidi(true);
+
+  document.getElementById('btnMute').onclick = () => {
+    state.muted = !state.muted;
+    if (!state.muted) ensureAudio();
+    updateMuteUI();
+  };
+
+  document.getElementById('btnNotation').onclick = () => {
+    state.scandiH = !state.scandiH;
+    saveState();
+    applyLocalization();
+  };
+
+  document.getElementById('btnLang').onclick = () => {
+    state.lang = state.lang === 'no' ? 'en' : 'no';
+    saveState();
+    applyLocalization();
+  };
+
+  document.getElementById('btnPlayPause').onclick = () => {
+    if (!state.muted || state.metronome) ensureAudio();
+    state.isPlaying = !state.isPlaying;
+    updatePlayBtn();
+  };
+  document.getElementById('btnRestart').onclick = () => resetSongPlayback(true);
+
+  document.getElementById('songSelect').onchange = (e) => {
+    state.currentSongId = e.target.value;
+    resetSongPlayback(false);
+  };
+
+  document.querySelectorAll('#viewSeg .seg-btn').forEach(b => {
+    b.onclick = () => {
+      state.viewMode = b.dataset.view;
+      document.querySelectorAll('#viewSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      saveState();
+    };
+  });
+
+  document.querySelectorAll('#handSeg .seg-btn').forEach(b => {
+    b.onclick = () => {
+      state.handMode = b.dataset.hand;
+      document.querySelectorAll('#handSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      computeAutoRange();
+      renderKeyboard();
+    };
+  });
+
+  document.getElementById('btnWaitMode').onclick = (e) => {
+    state.waitMode = !state.waitMode;
+    e.currentTarget.classList.toggle('active', state.waitMode);
+    if (!state.waitMode) document.getElementById('waitBadge').classList.remove('show');
+  };
+
+  document.getElementById('btnMetro').onclick = (e) => {
+    state.metronome = !state.metronome;
+    e.currentTarget.classList.toggle('active', state.metronome);
+    if (state.metronome) ensureAudio();
+  };
+
+  document.getElementById('tempoSlider').oninput = (e) => {
+    state.tempoPct = Number(e.target.value);
+    document.getElementById('tempoReadout').textContent = state.tempoPct + '%';
+  };
+
+  document.getElementById('soundSelect').onchange = (e) => {
+    state.soundEngine = e.target.value;
+    saveState();
+  };
+
+  document.querySelectorAll('#invSeg .seg-btn').forEach(b => {
+    b.onclick = () => {
+      state.chordInv = Number(b.dataset.inv);
+      document.querySelectorAll('#invSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      updateChordView();
+    };
+  });
+
+  document.getElementById('btnPlayChord').onclick = () => {
+    ensureAudio();
+    const { notes } = getActiveChordNotes();
+    notes.forEach((m, i) => {
+      setTimeout(() => {
+        playSynthNote(m, 95, true);
+        setTimeout(() => stopSynthNote(m), 900);
+      }, i * 55);
+    });
+  };
+
+  // Drag & drop MIDI importer
+  const dz = document.getElementById('midiDropzone');
+  const fi = document.getElementById('midiFileInput');
+  dz.onclick = () => fi.click();
+  fi.onchange = (e) => { if (e.target.files[0]) handleMidiFile(e.target.files[0]); };
+  dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dragover'); };
+  dz.ondragleave = () => dz.classList.remove('dragover');
+  dz.ondrop = (e) => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleMidiFile(e.dataTransfer.files[0]);
+  };
+  document.getElementById('btnConfirmImport').onclick = commitMidiImport;
+
+  // Result modal
+  document.getElementById('btnResClose').onclick = () => document.getElementById('resultModal').classList.remove('open');
+  document.getElementById('btnResReplay').onclick = () => {
+    document.getElementById('resultModal').classList.remove('open');
+    resetSongPlayback(true);
+  };
+
+  // Portrait dismiss
+  document.getElementById('btnDismissRotate').onclick = () => {
+    document.getElementById('rotateOverlay').classList.add('dismissed');
+  };
+
+  // Computer keyboard fallback (C4..E5)
+  const PC_KEY_MAP = {
+    a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66,
+    g: 67, y: 68, h: 69, u: 70, j: 71, k: 72, o: 73, l: 74, p: 75
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space' && state.tab === 'play') {
+      e.preventDefault();
+      document.getElementById('btnPlayPause').click();
+      return;
+    }
+    const m = PC_KEY_MAP[e.key.toLowerCase()];
+    if (m) triggerNoteOn(m, 95);
+  });
+  window.addEventListener('keyup', (e) => {
+    const m = PC_KEY_MAP[e.key.toLowerCase()];
+    if (m) triggerNoteOff(m);
+  });
+
+  window.addEventListener('resize', () => {
+    renderKeyboard();
+    resizeCanvases();
+  });
+
+  // Boot
+  document.getElementById('soundSelect').value = state.soundEngine;
+  document.querySelectorAll('#viewSeg .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.view === state.viewMode));
+  populateSongSelect();
+  applyLocalization();
+  resetSongPlayback(false);
+  resizeCanvases();
+  initMidi(false); // Silently check if Web MIDI is already permitted
+  requestAnimationFrame(animationLoop);
+})();
+</script>
+</body>
+</html>
